@@ -1,35 +1,30 @@
 import { useEffect, useState } from "react";
 
-const API_URL = "https://api-inference.huggingface.co/models/Helsinki-NLP/opus-mt-en-ROMANCE";
-const API_KEY = process.env.NEXT_PUBLIC_API_KEY;
-
 const useTranslate = (sourceText, selectedLanguage) => {
   const [targetText, setTargetText] = useState("");
 
   useEffect(() => {
-    const handleTranslate = async (sourceText) => {
+    const handleTranslate = async (text) => {
       try {
-        const response = await fetch(API_URL, {
+        const response = await fetch("/api/translate", {
           method: "POST",
-          headers: {
-            "Authorization": `Bearer ${API_KEY}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ inputs: sourceText }),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, selectedLanguage }),
         });
 
+        if (!response.ok) {
+          throw new Error("Translation request failed");
+        }
+
         const data = await response.json();
-        setTargetText(data[0].translation_text);
+        setTargetText(data.translation || "");
       } catch (error) {
         console.error("Error translating text:", error);
       }
     };
 
     if (sourceText.trim()) {
-      const timeoutId = setTimeout(() => {
-        handleTranslate(sourceText);
-      }, 500); // Adjust the delay as needed
-
+      const timeoutId = setTimeout(() => handleTranslate(sourceText), 500);
       return () => clearTimeout(timeoutId);
     }
   }, [sourceText, selectedLanguage]);
